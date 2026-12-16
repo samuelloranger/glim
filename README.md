@@ -36,7 +36,12 @@ infrastructure, at your own domain, under your own access controls.
 curl -fsSL https://raw.githubusercontent.com/samuelloranger/glim/main/install.sh | sh
 ```
 
-Or build from source: `go build -o glim .`
+Or build from source (requires Bun):
+
+```sh
+cd web && bun install --frozen-lockfile && bun run build && cd ..
+go build -o glim .
+```
 
 ## Quick start
 

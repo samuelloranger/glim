@@ -15,8 +15,12 @@ your `PATH`. To build from source instead:
 
 ```sh
 git clone https://github.com/samuelloranger/glim
-cd glim && go build -o ~/.local/bin/glim .
+cd glim
+(cd web && bun install --frozen-lockfile && bun run build)
+go build -o ~/.local/bin/glim .
 ```
+
+Building from source requires [Bun](https://bun.sh) to build the embedded web UI.
 
 ## Run the server
 
