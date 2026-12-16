@@ -22,6 +22,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Build embedded web UI
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
       - name: build
         env:
           GOOS: ${{ matrix.goos }}

@@ -13,6 +13,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Build embedded web UI
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./...
@@ -35,7 +43,5 @@ jobs:
       - run: bunx biome ci .
       - run: bun run test
       - run: bun run build
-      - name: committed dist matches the source
-        run: git diff --exit-code -- ../internal/web/dist
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
