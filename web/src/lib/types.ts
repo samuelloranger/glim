@@ -67,10 +67,4 @@ export type ListenStatus = {
 };
 
 export type ApiErrorCode =
-  | "not_found"
-  | "invalid"
-  | "unauthorized"
-  | "forbidden"
-  | "conflict"
-  | "rate_limited"
-  | "internal";
+  "not_found" | "invalid" | "unauthorized" | "forbidden" | "conflict" | "rate_limited" | "internal";
