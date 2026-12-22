@@ -221,7 +221,8 @@ has to switch Notifications off and on again.
   dashboard's own paths, so previews never receive them, and they are `Secure`
   when your domain uses `https`.
 - Repeated failed sign-ins, and repeated wrong "current password" guesses when
-  changing a password, are slowed down per account and per client address.
+  changing a password, are slowed down per account and per client address
+  (an IPv6 client counts by its `/64`, see [Rate limiting](./serving.md#rate-limiting)).
   Idle entries are evicted periodically, so the tracking can't grow without bound.
   An account that has hit the throttle keeps its failure count through 24 hours
   of inactivity (or until a successful sign-in), so waiting out the backoff does

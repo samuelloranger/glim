@@ -71,7 +71,7 @@ dashboard's frames when it shows previews in frames (see
 with `Cache-Control: no-cache` and an `ETag` of the injected bytes, so a reload
 after a pin, extend or lock change is never answered with a stale `304`.
 
-The stream endpoint is public, needs no cookie, and answers with
+The stream endpoint is public, needs no cookie for an unlocked preview, and answers with
 `Access-Control-Allow-Origin: *` because previews run in an opaque origin. It
 only ever says `changed` or `gone` for a slug the client already knows, never
 content. For a locked preview it needs the unlock or owner cookie and answers

@@ -67,8 +67,8 @@ func TestWarnsOncePlainHTTPBehindHTTPSDomain(t *testing.T) {
 }
 
 // One IPv6 /64 is one client, so rotating addresses inside it must not dodge
-// the per-client sign-in window while spraying accounts.
-func TestSignInIPv6PrefixIsOneClient(t *testing.T) {
+// the per-client window on sign-in and password changes.
+func TestPasswordChecksIPv6PrefixIsOneClient(t *testing.T) {
 	e := newEnv(t)
 	attempt := func(i int, ip string) int {
 		body := map[string]string{"email": fmt.Sprintf("user%d@example.com", i), "password": "wrong-password"}
@@ -84,5 +84,14 @@ func TestSignInIPv6PrefixIsOneClient(t *testing.T) {
 	}
 	if code := attempt(21, "2001:db8:1:3::1"); code != http.StatusUnauthorized {
 		t.Fatalf("other /64 = %d, want 401", code)
+	}
+	// Password changes count against the same per-client window.
+	s := e.signIn("sam@example.com")
+	wrong := map[string]string{"current": "not it at all", "next": "a fresh passphrase"}
+	for ip, want := range map[string]int{"2001:db8:1:2::fffe": http.StatusTooManyRequests, "2001:db8:1:4::1": http.StatusBadRequest} {
+		rec := e.do(http.MethodPost, "/_glim/api/account/password", wrong, &s, map[string]string{"RemoteAddr": "[" + ip + "]:1"})
+		if rec.Code != want {
+			t.Fatalf("password change from %s = %d, want %d", ip, rec.Code, want)
+		}
 	}
 }
