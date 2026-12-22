@@ -307,3 +307,28 @@ func TestLiveRefusesLockedPreviewWithoutCookie(t *testing.T) {
 		t.Fatalf("with unlock cookie = %d, want 200", r2.StatusCode)
 	}
 }
+
+// Addresses inside one IPv6 /64 share the per-client stream cap.
+func TestLiveIPv6PrefixSharesCap(t *testing.T) {
+	_, l, srv := liveEnv(t)
+	l.MaxPerIP = 1
+	open := func(ip string) int {
+		req, _ := http.NewRequest("GET", srv.URL+"/_glim/live/demo-1234", nil)
+		req.Header.Set("X-Forwarded-For", ip)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { resp.Body.Close() })
+		return resp.StatusCode
+	}
+	if code := open("2001:db8:1:2::1"); code != http.StatusOK {
+		t.Fatalf("first stream = %d", code)
+	}
+	if code := open("2001:db8:1:2::2"); code != http.StatusTooManyRequests {
+		t.Fatalf("same /64 = %d, want 429", code)
+	}
+	if code := open("2001:db8:1:3::1"); code != http.StatusOK {
+		t.Fatalf("other /64 = %d, want 200", code)
+	}
+}

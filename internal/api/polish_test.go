@@ -65,3 +65,24 @@ func TestWarnsOncePlainHTTPBehindHTTPSDomain(t *testing.T) {
 		t.Fatalf("want exactly one warning, got %v", logs)
 	}
 }
+
+// One IPv6 /64 is one client, so rotating addresses inside it must not dodge
+// the per-client sign-in window while spraying accounts.
+func TestSignInIPv6PrefixIsOneClient(t *testing.T) {
+	e := newEnv(t)
+	attempt := func(i int, ip string) int {
+		body := map[string]string{"email": fmt.Sprintf("user%d@example.com", i), "password": "wrong-password"}
+		return e.do(http.MethodPost, "/_glim/api/login", body, nil, map[string]string{"RemoteAddr": "[" + ip + "]:1"}).Code
+	}
+	for i := 0; i < 20; i++ {
+		if code := attempt(i, fmt.Sprintf("2001:db8:1:2::%x", i+1)); code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d = %d, want 401", i, code)
+		}
+	}
+	if code := attempt(20, "2001:db8:1:2::ffff"); code != http.StatusTooManyRequests {
+		t.Fatalf("21st attempt from the /64 = %d, want 429", code)
+	}
+	if code := attempt(21, "2001:db8:1:3::1"); code != http.StatusUnauthorized {
+		t.Fatalf("other /64 = %d, want 401", code)
+	}
+}

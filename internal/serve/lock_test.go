@@ -353,3 +353,24 @@ func TestUnlockOneClientCannotLockOutOthers(t *testing.T) {
 		t.Fatalf("other client unlock = %d, want 303", rec.Code)
 	}
 }
+
+// One IPv6 host owns a whole /64, so rotating addresses inside it must count as
+// one client: it gets one guess budget and cannot fill the preview's cap.
+func TestUnlockIPv6PrefixIsOneClient(t *testing.T) {
+	e := newLockEnv(t, true)
+	page := "/" + e.slug + "/"
+	evaluated := 0
+	for i := 0; i < 2*maxUnlockAttempts; i++ {
+		rec := e.doFrom(fmt.Sprintf("[2001:db8:1:2::%x]:1", i+1), "", page, url.Values{"password": {"wrong-pass"}})
+		if rec.Code == http.StatusUnauthorized {
+			evaluated++
+		}
+	}
+	if evaluated > 5 {
+		t.Fatalf("one /64 got %d guesses, want at most 5", evaluated)
+	}
+	rec := e.doFrom("[2001:db8:1:3::1]:1", "", page, url.Values{"password": {"hunter22!"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("other client unlock = %d, want 303", rec.Code)
+	}
+}

@@ -287,9 +287,6 @@ func trustedPeer(ip string) bool { return auth.TrustedPeer(ip) }
 
 func remoteIP(r *http.Request) string { return auth.RemoteIP(r) }
 
-// clientIP is the address throttling keys on (see auth.ClientIP).
-func clientIP(r *http.Request) string { return auth.ClientIP(r) }
-
 func requestHost(r *http.Request) string {
 	if trustedPeer(remoteIP(r)) {
 		if h := r.Header.Get("X-Forwarded-Host"); h != "" {
