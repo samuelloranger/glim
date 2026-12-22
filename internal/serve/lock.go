@@ -16,8 +16,8 @@ import (
 // the preview's password: glim_unlock_<slug>.
 const UnlockCookiePrefix = "glim_unlock_"
 
-// maxUnlockAttempts caps how many distinct client addresses may guess a
-// preview's password within unlockWindow. Each address is throttled on its own
+// maxUnlockAttempts caps how many distinct clients (auth.ClientKey) may guess a
+// preview's password within unlockWindow. Each client is throttled on its own
 // first, so one client cannot lock the others out, and rotating addresses
 // cannot buy unlimited guesses on one preview.
 const (
@@ -101,7 +101,7 @@ func attemptUnlock(w http.ResponseWriter, r *http.Request, slug string, m store.
 		writeLockPage(w, r, base, http.StatusServiceUnavailable, "Unlocking is not available on this server.")
 		return
 	}
-	ip := auth.ClientIP(r)
+	ip := auth.ClientKey(r)
 	key := ip + "\x00" + slug
 	capKey := "unlock\x00" + slug
 	// Both limits are reserved before the password is checked, so concurrent

@@ -71,11 +71,12 @@ dashboard's frames when it shows previews in frames (see
 with `Cache-Control: no-cache` and an `ETag` of the injected bytes, so a reload
 after a pin, extend or lock change is never answered with a stale `304`.
 
-The stream endpoint is public, needs no cookie, and answers with
+The stream endpoint is public, needs no cookie for an unlocked preview, and answers with
 `Access-Control-Allow-Origin: *` because previews run in an opaque origin. It
 only ever says `changed` or `gone` for a slug the client already knows, never
-content, so it does not need the preview unlocked. It sends a heartbeat comment
-every 25 seconds and allows at most 200 concurrent streams, 20 per client IP;
+content. For a locked preview it needs the unlock or owner cookie and answers
+`401` without one. It sends a heartbeat comment
+every 25 seconds and allows at most 200 concurrent streams, 20 per client;
 beyond that it answers `429`. Turn the feature off with
 `glim config --live-reload=false` (config key `live_reload`).
 
@@ -93,11 +94,11 @@ Submitting the form `POST`s to the page's own path. A correct password sets a
 `glim_unlock_<slug>` cookie (`HttpOnly`, `Path=/<slug>/`) and redirects back
 (`303`). Its value is an HMAC of the slug and the current password hash under
 the server's secret, so changing or removing the password invalidates every
-earlier unlock. Attempts are rate-limited per client address and preview, and
-capped per preview regardless of client address (excess attempts are answered
-with `429` and `Retry-After`). The per-preview cap is a trade-off: someone who
-spends it with wrong guesses blocks password entry on that preview, for everyone,
-for up to 15 minutes. Visitors who already unlocked it and the signed-in owner
+earlier unlock. Attempts are rate-limited per client and preview, and at most 30
+distinct clients may be guessing at one preview at a time (excess attempts are
+answered with `429` and `Retry-After`). That cap is a trade-off: someone guessing
+from 30 IPv4 addresses or IPv6 `/64` networks blocks password entry on that
+preview for new clients until 15 minutes after the guesses stop. Visitors who already unlocked it and the signed-in owner
 are not affected. Every response for a locked preview carries
 `Cache-Control: private, no-store`. Unlock attempts
 never count as [views](./dashboard.md#seen-indicator), and a signed-in dashboard
@@ -210,5 +211,9 @@ Public preview requests (pages, assets and live-reload streams) are limited to
 answers `429` with a `Retry-After` header. The address is the direct peer, or
 the forwarded client when the peer is a loopback or private reverse proxy.
 Loopback and private-network clients are not throttled.
+
+Every per-client limit, here and on sign-in, unlock attempts and live-reload
+streams, counts an IPv6 client by its `/64` network, because one host can use any
+address in it.
 
 A reverse proxy must set `X-Forwarded-For` (Caddy does by default); otherwise all traffic arrives from a private peer and is exempt from the limit.

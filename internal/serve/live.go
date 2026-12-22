@@ -104,7 +104,7 @@ func (l *Live) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-	ip := auth.ClientIP(r)
+	ip := auth.ClientKey(r)
 	if !l.acquire(ip) {
 		h.Set("Retry-After", "30")
 		http.Error(w, "too many live streams", http.StatusTooManyRequests)

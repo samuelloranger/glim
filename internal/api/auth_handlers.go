@@ -65,7 +65,7 @@ func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.ToLower(strings.TrimSpace(body.Email))
-	ip := clientIP(r)
+	ip := auth.ClientKey(r)
 	// Reserve counts the attempt before the password is checked, so parallel
 	// guesses cannot all pass the limit.
 	if wait := s.d.Limiter.Reserve(name, ip); wait > 0 {

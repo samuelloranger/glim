@@ -26,7 +26,7 @@ func RemoteIP(r *http.Request) string {
 	return host
 }
 
-// ClientIP is the address throttling keys on. X-Forwarded-For is believed only
+// ClientIP is the client address of a request. X-Forwarded-For is believed only
 // when the direct peer is loopback or private (a reverse proxy); then the
 // right-most untrusted hop wins.
 func ClientIP(r *http.Request) string {
@@ -59,3 +59,22 @@ func ClientIP(r *http.Request) string {
 	}
 	return peer
 }
+
+// ThrottleKey maps a client address to the key limits count it under. IPv6
+// clients share their /64: one host owns the whole prefix, so rotating
+// addresses inside it must not buy more attempts. IPv4, including IPv4-mapped
+// IPv6, keys on the address.
+func ThrottleKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if a = a.Unmap(); a.Is6() {
+		return netip.PrefixFrom(a, 64).Masked().String()
+	}
+	return a.String()
+}
+
+// ClientKey is the ThrottleKey of the request's ClientIP. Every per-client
+// limit must key on it rather than on the raw address.
+func ClientKey(r *http.Request) string { return ThrottleKey(ClientIP(r)) }

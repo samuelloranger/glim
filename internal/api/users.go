@@ -63,7 +63,7 @@ func (s *Server) postPassword(w http.ResponseWriter, r *http.Request, sess auth.
 	}
 	// Guessing the current password through a stolen session must be throttled
 	// like sign-in is. A separate key keeps a flood here from locking sign-in.
-	key, ip := "password:"+sess.User.Email, clientIP(r)
+	key, ip := "password:"+sess.User.Email, auth.ClientKey(r)
 	if wait := s.d.Limiter.Reserve(key, ip); wait > 0 {
 		tooMany(w, wait)
 		return
